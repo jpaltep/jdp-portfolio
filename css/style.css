@@ -735,3 +735,129 @@ button {
         transform: none;
     }
 }
+
+/* Chatbot launcher */
+#chat-toggle {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  width: 60px;
+  height: 60px;
+  border: none;
+  border-radius: 50%;
+  background: #ff7a00;
+  color: white;
+  font-size: 26px;
+  cursor: pointer;
+  z-index: 1000;
+}
+
+/* Chat window */
+#chat-widget {
+  position: fixed;
+  bottom: 100px;
+  right: 24px;
+  width: 340px;
+  max-width: calc(100vw - 32px);
+  height: 450px;
+  max-height: calc(100vh - 120px);
+  background: #171717;
+  color: white;
+  border: 1px solid #333;
+  border-radius: 16px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  font-family: inherit;
+  z-index: 1000;
+  box-shadow: 0 10px 40px #0005;
+}
+
+.chat-hidden {
+  display: none !important;
+}
+
+/* Header */
+.chat-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px;
+  background: #222;
+}
+
+.chat-header small {
+  display: block;
+  margin-top: 5px;
+  color: #aaa;
+}
+
+#chat-close {
+  background: none;
+  border: none;
+  color: white;
+  font-size: 25px;
+  cursor: pointer;
+}
+
+/* Messages */
+#chat-messages {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.message {
+  padding: 10px 14px;
+  border-radius: 12px;
+  max-width: 85%;
+  line-height: 1.5;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.message.bot {
+  background: #292929;
+  align-self: flex-start;
+}
+
+.message.user {
+  background: #ff7a00;
+  color: white;
+  align-self: flex-end;
+}
+
+/* Input */
+#chat-form {
+  display: flex;
+  gap: 8px;
+  padding: 12px;
+  border-top: 1px solid #333;
+}
+
+#chat-input {
+  flex: 1;
+  min-width: 0;
+  background: #292929;
+  color: white;
+  border: 1px solid #444;
+  border-radius: 8px;
+  padding: 10px;
+}
+
+#chat-form button {
+  background: #ff7a00;
+  color: white;
+  border: none;
+  border-radius: 8px;
+  padding: 10px 14px;
+  cursor: pointer;
+}
+
+#chat-form button:hover,
+#chat-toggle:hover {
+  background: #e66e00;
+}
