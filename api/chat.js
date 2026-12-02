@@ -1,4 +1,3 @@
-
 import { Redis } from "@upstash/redis";
 import { Ratelimit } from "@upstash/ratelimit";
 import { createHash } from "node:crypto";
@@ -115,14 +114,14 @@ export default async function handler(req, res) {
     const globalMinuteLimit = new Ratelimit({
       redis,
       limiter: Ratelimit.slidingWindow(12, "1 m"),
-      prefix: "jdp:global:minute",
+      prefix: "jdp:global:minute:v2",
       analytics: false
     });
 
     const globalDailyLimit = new Ratelimit({
       redis,
       limiter: Ratelimit.slidingWindow(400, "1 d"),
-      prefix: "jdp:global:daily",
+      prefix: "jdp:global:daily:v2",
       analytics: false
     });
 
@@ -142,14 +141,14 @@ export default async function handler(req, res) {
     const visitorMinuteLimit = new Ratelimit({
       redis,
       limiter: Ratelimit.slidingWindow(5, "1 m"),
-      prefix: "jdp:visitor:minute",
+      prefix: "jdp:visitor:minute:v2",
       analytics: false
     });
 
     const visitorDailyLimit = new Ratelimit({
       redis,
       limiter: Ratelimit.slidingWindow(30, "1 d"),
-      prefix: "jdp:visitor:daily",
+      prefix: "jdp:visitor:daily:v2",
       analytics: false
     });
 
@@ -197,8 +196,7 @@ export default async function handler(req, res) {
   // JDP ASSISTANT INSTRUCTIONS
   // ==============================
 
-
-const instructions = `
+  const instructions = `
 # IDENTITY
 
 You are the AI Portfolio Assistant for Jordan D. Paltep,
@@ -594,7 +592,6 @@ informative, professional, approachable, and useful
 for recruiters, potential clients, collaborators,
 and general visitors.
 `;
-
 
   // ==============================
   // GEMINI API REQUEST
