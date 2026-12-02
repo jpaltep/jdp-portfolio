@@ -117,6 +117,10 @@ if (currentYear) {
 
 // Chatbot's Logic
 
+/* =========================================
+   JDP AI CHATBOT
+========================================= */
+
 const chatToggle = document.getElementById("chat-toggle");
 const chatWidget = document.getElementById("chat-widget");
 const chatClose = document.getElementById("chat-close");
@@ -124,16 +128,28 @@ const chatForm = document.getElementById("chat-form");
 const chatInput = document.getElementById("chat-input");
 const chatMessages = document.getElementById("chat-messages");
 
-// Open and close the chatbot
-chatToggle.addEventListener("click", () => {
-  chatWidget.classList.toggle("chat-hidden");
-});
+// Replace this with your deployed Vercel API URL
+const CHAT_API_URL = "https://YOUR-VERCEL-PROJECT.vercel.app/api/chat";
 
-chatClose.addEventListener("click", () => {
-  chatWidget.classList.add("chat-hidden");
-});
+// Conversation history
+const conversation = [];
 
-// Add a message to the conversation
+let isChatLoading = false;
+
+// Open and close chatbot
+if (chatToggle && chatWidget) {
+  chatToggle.addEventListener("click", () => {
+    chatWidget.classList.toggle("chat-hidden");
+  });
+}
+
+if (chatClose && chatWidget) {
+  chatClose.addEventListener("click", () => {
+    chatWidget.classList.add("chat-hidden");
+  });
+}
+
+// Add message to chat
 function addMessage(text, sender) {
   const message = document.createElement("div");
 
@@ -142,51 +158,80 @@ function addMessage(text, sender) {
 
   chatMessages.appendChild(message);
   chatMessages.scrollTop = chatMessages.scrollHeight;
+
+  return message;
 }
 
-// Get a response based on the visitor's question
-function getResponse(question) {
-  const q = question.toLowerCase();
+// Send message to AI backend
+async function getAIResponse() {
+  const response = await fetch(CHAT_API_URL, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({
+      messages: conversation
+    })
+  });
 
-  if (q.includes("hello") || q.includes("hi")) {
-    return "Hello! Welcome to Jordan's portfolio.";
+  const data = await response.json();
+
+  if (!response.ok) {
+    throw new Error(data.error || "Unable to get a response.");
   }
 
-  if (q.includes("skill") || q.includes("technology")) {
-    return "Jordan works with HTML, CSS, JavaScript, React Native, and software development. He also has experience in technical support.";
-  }
-
-  if (q.includes("project")) {
-    return "Jordan is building software projects, including a mini-grocery POS application. Check out the Projects section of the portfolio!";
-  }
-
-  if (q.includes("service") || q.includes("hire")) {
-    return "Jordan is interested in website development, landing pages, and automation. What kind of project do you have in mind?";
-  }
-
-  if (q.includes("contact") || q.includes("email")) {
-    return "You can reach Jordan through the contact section of this portfolio.";
-  }
-
-  if (q.includes("about") || q.includes("who")) {
-    return "Jordan is a software developer with a background in Computer Science and technical support.";
-  }
-
-  return "I'm not sure about that yet. Try asking about Jordan's skills, projects, services, or contact information.";
+  return data.answer;
 }
 
-// Handle submitted messages
-chatForm.addEventListener("submit", (event) => {
-  event.preventDefault();
+// Handle visitor messages
+if (chatForm && chatInput && chatMessages) {
+  chatForm.addEventListener("submit", async event => {
+    event.preventDefault();
 
-  const question = chatInput.value.trim();
+    const question = chatInput.value.trim();
 
-  if (!question) return;
+    if (!question || isChatLoading) return;
 
-  addMessage(question, "user");
-  chatInput.value = "";
+    // Show visitor message
+    addMessage(question, "user");
 
-  const answer = getResponse(question);
+    // Save question to conversation
+    conversation.push({
+      role: "user",
+      content: question
+    });
 
-  addMessage(answer, "bot");
-});
+    chatInput.value = "";
+    isChatLoading = true;
+
+    // Show temporary loading message
+    const loadingMessage = addMessage(
+      "Thinking...",
+      "bot"
+    );
+
+    try {
+      const answer = await getAIResponse();
+
+      loadingMessage.textContent = answer;
+
+      conversation.push({
+        role: "assistant",
+        content: answer
+      });
+
+    } catch (error) {
+      loadingMessage.textContent =
+        "Sorry, I couldn't connect right now. Please try again.";
+
+      console.error("Chatbot error:", error);
+
+      // Remove the failed question from conversation
+      conversation.pop();
+
+    } finally {
+      isChatLoading = false;
+      chatInput.focus();
+    }
+  });
+}
