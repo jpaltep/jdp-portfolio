@@ -129,7 +129,7 @@ const chatInput = document.getElementById("chat-input");
 const chatMessages = document.getElementById("chat-messages");
 
 // Replace this with your deployed Vercel API URL
-const CHAT_API_URL = "https://vercel.com/jpaltep/jdp-portfolio/3V9FHLApi5g3wyB1bKeXwN7sZeqT/api/chat";
+const CHAT_API_URL = "https://jdp-portfolio-red.vercel.app/api/chat";
 
 // Conversation history
 const conversation = [];
