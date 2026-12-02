@@ -1,4 +1,8 @@
 
+import { Redis } from "@upstash/redis";
+import { Ratelimit } from "@upstash/ratelimit";
+import { createHash } from "node:crypto";
+
 export default async function handler(req, res) {
   const allowedOrigin = process.env.ALLOWED_ORIGIN;
 
@@ -101,6 +105,95 @@ export default async function handler(req, res) {
   }
 
   // ==============================
+  // UPSTASH RATE LIMITING
+  // ==============================
+
+  try {
+    const redis = Redis.fromEnv();
+
+    // Global website limits
+    const globalMinuteLimit = new Ratelimit({
+      redis,
+      limiter: Ratelimit.slidingWindow(12, "1 m"),
+      prefix: "jdp:global:minute",
+      analytics: false
+    });
+
+    const globalDailyLimit = new Ratelimit({
+      redis,
+      limiter: Ratelimit.slidingWindow(400, "1 d"),
+      prefix: "jdp:global:daily",
+      analytics: false
+    });
+
+    // Get visitor IP address
+    const forwardedFor = req.headers["x-forwarded-for"];
+
+    const visitorIP = Array.isArray(forwardedFor)
+      ? forwardedFor[0]
+      : forwardedFor?.split(",")[0]?.trim() || "unknown";
+
+    // Hash IP before using it as a Redis identifier
+    const visitorId = createHash("sha256")
+      .update(visitorIP)
+      .digest("hex");
+
+    // Individual visitor limits
+    const visitorMinuteLimit = new Ratelimit({
+      redis,
+      limiter: Ratelimit.slidingWindow(5, "1 m"),
+      prefix: "jdp:visitor:minute",
+      analytics: false
+    });
+
+    const visitorDailyLimit = new Ratelimit({
+      redis,
+      limiter: Ratelimit.slidingWindow(30, "1 d"),
+      prefix: "jdp:visitor:daily",
+      analytics: false
+    });
+
+    // Check all four limits
+    const results = await Promise.all([
+      globalMinuteLimit.limit("all"),
+      globalDailyLimit.limit("all"),
+      visitorMinuteLimit.limit(visitorId),
+      visitorDailyLimit.limit(visitorId)
+    ]);
+
+    const blockedLimits = results.filter(
+      result => !result.success
+    );
+
+    // Reject requests that exceed any limit
+    if (blockedLimits.length > 0) {
+      const latestReset = Math.max(
+        ...blockedLimits.map(result => result.reset)
+      );
+
+      const retryAfter = Math.max(
+        1,
+        Math.ceil((latestReset - Date.now()) / 1000)
+      );
+
+      res.setHeader("Retry-After", String(retryAfter));
+
+      return res.status(429).json({
+        error: "You've reached the chatbot usage limit. Please try again later.",
+        retryAfter
+      });
+    }
+
+  } catch (error) {
+    console.error("Upstash rate limiting error:", error);
+
+    // Fail closed if rate limiting is unavailable
+    return res.status(503).json({
+      error: "Chatbot is temporarily unavailable. Please try again later."
+    });
+  }
+
+  // ==============================
   // JDP ASSISTANT INSTRUCTIONS
   // ==============================
 
@@ -195,7 +288,6 @@ IMPORTANT RULES
   // ==============================
 
   try {
-
     const model = "gemini-3.5-flash-lite";
 
     const geminiResponse = await fetch(
@@ -229,10 +321,7 @@ IMPORTANT RULES
 
     const data = await geminiResponse.json();
 
-    // ==============================
-    // HANDLE GEMINI ERRORS
-    // ==============================
-
+    // Handle Gemini errors
     if (!geminiResponse.ok) {
       console.error("Gemini API error:", data);
 
@@ -243,10 +332,7 @@ IMPORTANT RULES
       });
     }
 
-    // ==============================
-    // EXTRACT AI RESPONSE
-    // ==============================
-
+    // Extract AI response
     const answer = data.candidates
       ?.flatMap(candidate => candidate.content?.parts || [])
       .filter(part => typeof part.text === "string")
@@ -262,10 +348,7 @@ IMPORTANT RULES
       });
     }
 
-    // ==============================
-    // RETURN RESPONSE TO FRONTEND
-    // ==============================
-
+    // Return response to frontend
     return res.status(200).json({
       answer
     });
