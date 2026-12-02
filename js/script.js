@@ -115,6 +115,8 @@ if (currentYear) {
     currentYear.textContent = new Date().getFullYear();
 }
 
+// Chatbot's Logic
+
 const chatToggle = document.getElementById("chat-toggle");
 const chatWidget = document.getElementById("chat-widget");
 const chatClose = document.getElementById("chat-close");
