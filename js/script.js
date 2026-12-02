@@ -163,25 +163,44 @@ function addMessage(text, sender) {
 }
 
 // Send message to AI backend
+
 async function getAIResponse() {
-  const response = await fetch(CHAT_API_URL, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json"
-    },
-    body: JSON.stringify({
-      messages: conversation
-    })
-  });
+  try {
+    const response = await fetch(CHAT_API_URL, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        messages: conversation
+      })
+    });
 
-  const data = await response.json();
+    const responseText = await response.text();
 
-  if (!response.ok) {
-    throw new Error(data.error || "Unable to get a response.");
+    console.log("API Status:", response.status);
+    console.log("API Response:", responseText);
+
+    let data;
+
+    try {
+      data = JSON.parse(responseText);
+    } catch {
+      throw new Error("The API returned an invalid response.");
+    }
+
+    if (!response.ok) {
+      throw new Error(data.error || `API Error: ${response.status}`);
+    }
+
+    return data.answer;
+
+  } catch (error) {
+    console.error("Chatbot API Error:", error);
+    throw error;
   }
-
-  return data.answer;
 }
+
 
 // Handle visitor messages
 if (chatForm && chatInput && chatMessages) {
