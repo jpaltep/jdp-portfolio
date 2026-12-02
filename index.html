@@ -451,5 +451,42 @@
         </div>
     </footer>
 
+    <!-- Chatbot launcher -->
+<button id="chat-toggle" aria-label="Open chat">
+  <span>💬</span>
+</button>
+
+<!-- Chatbot window -->
+<div id="chat-widget" class="chat-hidden">
+
+  <div class="chat-header">
+    <div>
+      <strong>JDP Assistant</strong>
+      <small>Ask me about Jordan's portfolio</small>
+    </div>
+    <button id="chat-close" aria-label="Close chat">
+      &times;
+    </button>
+  </div>
+
+  <div id="chat-messages" aria-live="polite">
+    <div class="message bot">
+      Hi! How can I help you today?
+    </div>
+  </div>
+
+  <form id="chat-form">
+    <input
+      id="chat-input"
+      type="text"
+      placeholder="Type a message..."
+      autocomplete="off"
+      required
+    />
+    <button type="submit">Send</button>
+  </form>
+
+</div>
+
 </body>
 </html>
