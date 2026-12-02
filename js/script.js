@@ -114,3 +114,77 @@ const currentYear = document.getElementById("current-year");
 if (currentYear) {
     currentYear.textContent = new Date().getFullYear();
 }
+
+const chatToggle = document.getElementById("chat-toggle");
+const chatWidget = document.getElementById("chat-widget");
+const chatClose = document.getElementById("chat-close");
+const chatForm = document.getElementById("chat-form");
+const chatInput = document.getElementById("chat-input");
+const chatMessages = document.getElementById("chat-messages");
+
+// Open and close the chatbot
+chatToggle.addEventListener("click", () => {
+  chatWidget.classList.toggle("chat-hidden");
+});
+
+chatClose.addEventListener("click", () => {
+  chatWidget.classList.add("chat-hidden");
+});
+
+// Add a message to the conversation
+function addMessage(text, sender) {
+  const message = document.createElement("div");
+
+  message.className = `message ${sender}`;
+  message.textContent = text;
+
+  chatMessages.appendChild(message);
+  chatMessages.scrollTop = chatMessages.scrollHeight;
+}
+
+// Get a response based on the visitor's question
+function getResponse(question) {
+  const q = question.toLowerCase();
+
+  if (q.includes("hello") || q.includes("hi")) {
+    return "Hello! Welcome to Jordan's portfolio.";
+  }
+
+  if (q.includes("skill") || q.includes("technology")) {
+    return "Jordan works with HTML, CSS, JavaScript, React Native, and software development. He also has experience in technical support.";
+  }
+
+  if (q.includes("project")) {
+    return "Jordan is building software projects, including a mini-grocery POS application. Check out the Projects section of the portfolio!";
+  }
+
+  if (q.includes("service") || q.includes("hire")) {
+    return "Jordan is interested in website development, landing pages, and automation. What kind of project do you have in mind?";
+  }
+
+  if (q.includes("contact") || q.includes("email")) {
+    return "You can reach Jordan through the contact section of this portfolio.";
+  }
+
+  if (q.includes("about") || q.includes("who")) {
+    return "Jordan is a software developer with a background in Computer Science and technical support.";
+  }
+
+  return "I'm not sure about that yet. Try asking about Jordan's skills, projects, services, or contact information.";
+}
+
+// Handle submitted messages
+chatForm.addEventListener("submit", (event) => {
+  event.preventDefault();
+
+  const question = chatInput.value.trim();
+
+  if (!question) return;
+
+  addMessage(question, "user");
+  chatInput.value = "";
+
+  const answer = getResponse(question);
+
+  addMessage(answer, "bot");
+});
