@@ -750,7 +750,7 @@ button {
   height: 60px;
   border: none;
   border-radius: 50%;
-  background: #ff7a00;
+  background: var(--accent);
   color: white;
   font-size: 26px;
   cursor: pointer;
