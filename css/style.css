@@ -210,7 +210,7 @@ button {
 }
 
 .btn-primary:hover {
-    background: #bc8cff;
+    background: var(--accent-2);
 }
 
 .btn-secondary {
