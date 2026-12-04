@@ -642,9 +642,18 @@ and general visitors.
     }
 
     // Return response to frontend
-    return res.status(200).json({
-      answer
-    });
+    const question = safeMessages.at(-1).parts[0].text;
+      let action = null;
+      
+      if (/\b(r[eé]sum[eé]|cv)\b/iu.test(question.normalize("NFD").replace(/\p{M}/gu, ""))) {
+        action = "resume";
+      } else if (/\b(contact|email|hire|hiring|reach you|reach jordan|get in touch)\b/i.test(question)) {
+        action = "contact";
+      } else if (/\b(projects?|demos?|portfolio examples)\b|what (?:has jordan|have you) built/i.test(question)) {
+        action = "projects";
+      }
+      
+      return res.status(200).json({ answer, action });
 
    } catch {
     console.error("Gemini request failed.");
