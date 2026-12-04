@@ -199,6 +199,10 @@ if (chatForm && chatInput && chatMessages) {
 
     if (!question || isChatLoading) return;
 
+      document.getElementById("chat-starters")?.remove();
+
+      document.getElementById("chat-starters")?.remove();
+
     // Show visitor message
     addMessage(question, "user");
 
