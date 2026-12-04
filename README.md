@@ -30,7 +30,7 @@ jdp-portfolio/
 
 ## Live Website
 
-https://www.jdpdigitals.com
+https://jdpdigitals.com
 
 ## Author
 
