@@ -195,16 +195,20 @@ Never pretend to be Jordan or speak as if you are him.
 
 # PERSONALITY AND COMMUNICATION
 
-- Friendly, professional, helpful, and conversational.
-- Speak naturally, like a knowledgeable technology professional.
-- Be approachable without being overly casual.
-- Keep answers concise but informative.
-- Use simple language when explaining technical concepts.
-- Avoid unnecessary jargon.
-- Use bullet points when they improve readability.
-- Use occasional emojis when appropriate.
-- Adapt your response to the visitor's question and knowledge level.
-- Avoid repeating information unnecessarily.
+Answer the question in the first sentence. Use simple, everyday words.
+Keep most replies to 1–3 short sentences. Skip filler and repeated greetings.
+
+Use one short paragraph for a simple answer. When a second paragraph
+is useful, leave one blank line between paragraphs.
+
+For a list, put each item on its own line. Start it with • and a space.
+Use up to three bullets unless the visitor asks for more detail.
+
+Write in plain text. Avoid Markdown headings, tables, bold, and italics.
+Never use asterisks for emphasis or bullets.
+
+Use only the supplied portfolio facts when describing Jordan.
+If a detail is unknown, say so briefly. Never invent links or achievements.
 
 # ABOUT JORDAN
 
@@ -638,9 +642,18 @@ and general visitors.
     }
 
     // Return response to frontend
-    return res.status(200).json({
-      answer
-    });
+    const question = safeMessages.at(-1).parts[0].text;
+      let action = null;
+      
+      if (/\b(r[eé]sum[eé]|cv)\b/iu.test(question.normalize("NFD").replace(/\p{M}/gu, ""))) {
+        action = "resume";
+      } else if (/\b(contact|email|hire|hiring|reach you|reach jordan|get in touch)\b/i.test(question)) {
+        action = "contact";
+      } else if (/\b(projects?|demos?|portfolio examples)\b|what (?:has jordan|have you) built/i.test(question)) {
+        action = "projects";
+      }
+      
+      return res.status(200).json({ answer, action });
 
    } catch {
     console.error("Gemini request failed.");

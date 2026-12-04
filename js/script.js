@@ -164,6 +164,33 @@ function addMessage(text, sender) {
 
 // Send message to AI backend
 
+function addChatAction(message, action) {
+  const actions = new Map([
+    ["resume", { label: "View résumé", href: "assets/documents/resume.pdf" }],
+    ["projects", { label: "See projects", href: "#projects" }],
+    ["contact", { label: "Contact Jordan", href: "#contact" }]
+  ]);
+
+  const item = actions.get(action);
+  if (!item) return;
+
+  const link = document.createElement("a");
+  link.className = "chat-action";
+  link.textContent = item.label;
+  link.href = item.href;
+
+  if (action === "resume") {
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+  } else {
+    link.addEventListener("click", () => {
+      chatWidget.classList.add("chat-hidden");
+    });
+  }
+
+  message.appendChild(link);
+}
+
 async function getAIResponse() {
   const response = await fetch(CHAT_API_URL, {
     method: "POST",
@@ -186,7 +213,7 @@ async function getAIResponse() {
     throw new Error("Chat response unavailable.");
   }
 
-  return { answer: data.answer.trim() };
+return { answer: data.answer.trim(), action: data.action };
 }
 
 
@@ -232,6 +259,7 @@ if (chatForm && chatInput && chatMessages) {
 
 const answer = result.answer;
       loadingMessage.textContent = answer;
+        addChatAction(loadingMessage, result.action);
 
       conversation.push({
         role: "assistant",
