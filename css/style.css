@@ -827,6 +827,7 @@ button {
 .message.bot {
   background: #292929;
   align-self: flex-start;
+  white-space: pre-line;
 }
 
 .message.user {
