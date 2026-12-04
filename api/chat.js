@@ -4,52 +4,30 @@ import { createHash } from "node:crypto";
 
 export default async function handler(req, res) {
   const allowedOrigin = process.env.ALLOWED_ORIGIN;
-
-  // ==============================
-  // CORS CONFIGURATION
-  // ==============================
-
-  res.setHeader(
-    "Access-Control-Allow-Origin",
-    allowedOrigin || "https://jdpdigitals.com"
-  );
-
-  res.setHeader(
-    "Access-Control-Allow-Methods",
-    "POST, OPTIONS"
-  );
-
-  res.setHeader(
-    "Access-Control-Allow-Headers",
-    "Content-Type"
-  );
-
   res.setHeader("Vary", "Origin");
-
-  // Handle browser preflight requests
+  
+  if (!allowedOrigin) {
+    console.error("Chat origin is missing.");
+    return res.status(503).json({
+      error: "Chat is temporarily unavailable."
+    });
+  }
+  
+  if (req.method !== "POST" && req.method !== "OPTIONS") {
+    res.setHeader("Allow", "POST, OPTIONS");
+    return res.status(405).json({ error: "Method not allowed." });
+  }
+  
+  if (req.headers.origin !== allowedOrigin) {
+    return res.status(403).json({ error: "Origin not allowed." });
+  }
+  
+  res.setHeader("Access-Control-Allow-Origin", allowedOrigin);
+  res.setHeader("Access-Control-Allow-Methods", "POST, OPTIONS");
+  res.setHeader("Access-Control-Allow-Headers", "Content-Type");
+  
   if (req.method === "OPTIONS") {
-    if (!allowedOrigin || req.headers.origin !== allowedOrigin) {
-      return res.status(403).end();
-    }
-
     return res.status(204).end();
-  }
-
-  // Only accept POST
-  if (req.method !== "POST") {
-    return res.status(405).json({
-      error: "Method not allowed."
-    });
-  }
-
-  // Validate website origin
-  if (
-    !allowedOrigin ||
-    req.headers.origin !== allowedOrigin
-  ) {
-    return res.status(403).json({
-      error: "Origin not allowed."
-    });
   }
 
   // ==============================
@@ -152,39 +130,44 @@ export default async function handler(req, res) {
       analytics: false
     });
 
-    // Check all four limits
-    const results = await Promise.all([
-      globalMinuteLimit.limit("all"),
-      globalDailyLimit.limit("all"),
-      visitorMinuteLimit.limit(visitorId),
-      visitorDailyLimit.limit(visitorId)
-    ]);
+async function checkLimits(checks) {
+  const results = await Promise.all(checks);
 
-    const blockedLimits = results.filter(
-      result => !result.success
-    );
+  if (results.some(result => result.reason === "timeout")) {
+    res.status(503).json({
+      error: "Chat is temporarily unavailable. Please try again shortly."
+    });
+    return false;
+  }
 
-    // Reject requests that exceed any limit
-    if (blockedLimits.length > 0) {
-      const latestReset = Math.max(
-        ...blockedLimits.map(result => result.reset)
-      );
+  const blocked = results.filter(result => !result.success);
+  if (blocked.length === 0) return true;
 
-      const retryAfter = Math.max(
-        1,
-        Math.ceil((latestReset - Date.now()) / 1000)
-      );
+  const resetAt = Math.max(...blocked.map(result => result.reset));
+  const retryAfter = Math.max(1, Math.ceil((resetAt - Date.now()) / 1000));
 
-      res.setHeader("Retry-After", String(retryAfter));
+  res.setHeader("Retry-After", String(retryAfter));
+  res.status(429).json({
+    error: "Chat usage limit reached. Please try again later.",
+    retryAfter
+  });
+  return false;
+}
 
-      return res.status(429).json({
-        error: "You've reached the chatbot usage limit. Please try again later.",
-        retryAfter
-      });
-    }
+const visitorAllowed = await checkLimits([
+  visitorMinuteLimit.limit(visitorId),
+  visitorDailyLimit.limit(visitorId)
+]);
+if (!visitorAllowed) return;
 
-  } catch (error) {
-    console.error("Upstash rate limiting error:", error);
+const siteAllowed = await checkLimits([
+  globalMinuteLimit.limit("all"),
+  globalDailyLimit.limit("all")
+]);
+if (!siteAllowed) return;
+
+    } catch {
+    console.error("Chat rate limiter unavailable.");
 
     // Fail closed if rate limiting is unavailable
     return res.status(503).json({
@@ -600,6 +583,7 @@ and general visitors.
       `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
       {
         method: "POST",
+          signal: AbortSignal.timeout(12_000),
 
         headers: {
           "Content-Type": "application/json",
@@ -625,18 +609,17 @@ and general visitors.
       }
     );
 
-    const data = await geminiResponse.json();
-
     // Handle Gemini errors
-    if (!geminiResponse.ok) {
-      console.error("Gemini API error:", data);
+      if (!geminiResponse.ok) {
+      console.error("Gemini request failed with HTTP status", geminiResponse.status);
 
       return res.status(502).json({
-        error:
-          data.error?.message ||
-          "Gemini AI service is temporarily unavailable."
+        error: "The AI service is temporarily unavailable. Please try again shortly."
       });
     }
+
+    const data = await geminiResponse.json();
+
 
     // Extract AI response
     const answer = data.candidates
@@ -647,7 +630,7 @@ and general visitors.
       .trim();
 
     if (!answer) {
-      console.error("Gemini returned no text:", data);
+      console.error("Gemini returned no text.");
 
       return res.status(502).json({
         error: "The AI could not generate a response."
@@ -659,11 +642,8 @@ and general visitors.
       answer
     });
 
-  } catch (error) {
-    console.error(
-      "Gemini chatbot error:",
-      error.stack || error
-    );
+   } catch {
+    console.error("Gemini request failed.");
 
     return res.status(500).json({
       error: "Something went wrong. Please try again."

@@ -165,40 +165,28 @@ function addMessage(text, sender) {
 // Send message to AI backend
 
 async function getAIResponse() {
-  try {
-    const response = await fetch(CHAT_API_URL, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify({
-        messages: conversation
-      })
-    });
+  const response = await fetch(CHAT_API_URL, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    signal: AbortSignal.timeout(30_000),
+    body: JSON.stringify({ messages: conversation.slice(-9) })
+  });
 
-    const responseText = await response.text();
+  const data = await response.json();
 
-    console.log("API Status:", response.status);
-    console.log("API Response:", responseText);
-
-    let data;
-
-    try {
-      data = JSON.parse(responseText);
-    } catch {
-      throw new Error("The API returned an invalid response.");
-    }
-
-    if (!response.ok) {
-      throw new Error(data.error || `API Error: ${response.status}`);
-    }
-
-    return data.answer;
-
-  } catch (error) {
-    console.error("Chatbot API Error:", error);
-    throw error;
+  if (response.status === 429) {
+    const seconds = Number(data.retryAfter);
+    const message = Number.isFinite(seconds) && seconds > 0
+      ? `Chat limit reached. Try again in ${Math.ceil(seconds / 60)} minute(s).`
+      : "Chat limit reached. Please try again later.";
+    return { error: message };
   }
+
+  if (!response.ok || typeof data.answer !== "string" || !data.answer.trim()) {
+    throw new Error("Chat response unavailable.");
+  }
+
+  return { answer: data.answer.trim() };
 }
 
 
@@ -230,14 +218,25 @@ if (chatForm && chatInput && chatMessages) {
     );
 
     try {
-      const answer = await getAIResponse();
+        const result = await getAIResponse();
+        
+        if (result.error) {
+          loadingMessage.textContent = result.error;
+          conversation.pop();
+          return;
+        }
 
+const answer = result.answer;
       loadingMessage.textContent = answer;
 
       conversation.push({
         role: "assistant",
         content: answer
       });
+
+        if (conversation.length > 10) {
+          conversation.splice(0, conversation.length - 10);
+        }
 
     } catch (error) {
       loadingMessage.textContent =
@@ -254,3 +253,11 @@ if (chatForm && chatInput && chatMessages) {
     }
   });
 }
+
+document.getElementById("chat-starters")?.addEventListener("click", event => {
+  const button = event.target.closest("button");
+  if (!button || !chatInput || !chatForm || isChatLoading) return;
+
+  chatInput.value = button.textContent.trim();
+  chatForm.requestSubmit();
+});
