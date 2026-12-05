@@ -512,7 +512,16 @@ button {
     margin-bottom: 20px;
 }
 
+.skill-card ul {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+}
+
 .skill-card li {
+    display: flex;
+    align-items: center;
+    gap: 10px;
     color: var(--muted);
     padding: 8px 0;
     border-bottom: 1px solid var(--border);
@@ -521,6 +530,13 @@ button {
 
 .skill-card li:last-child {
     border-bottom: none;
+}
+
+.skill-icon {
+    width: 18px;
+    height: 18px;
+    flex-shrink: 0;
+    object-fit: contain;
 }
 
 /* Resume */
