@@ -539,6 +539,17 @@ button {
     object-fit: contain;
 }
 
+/* Default (:root dark theme): soft light icons on #161d26 cards */
+.mono-icon {
+    filter: brightness(0) invert(1) opacity(0.85);
+    transition: filter var(--transition);
+}
+
+/* Light theme ([data-theme="light"]): dark icons on #ffffff cards */
+[data-theme="light"] .mono-icon {
+    filter: brightness(0) opacity(0.75);
+}
+
 /* Resume */
 .resume-card {
     display: flex;
